@@ -56,6 +56,10 @@ void cadastrar(GerenciadorFinanceiro g) {
 }
 
 void filtrar(GerenciadorFinanceiro g) {
+  if (g.movimentacoes.isEmpty) {
+    print('Nenhuma movimentação cadastrada.');
+    return;
+  }
   print('\nFiltrar por: 1 - Tipo | 2 - Categoria');
   final opcao = (ler('Escolha: ') ?? '').trim();
   if (opcao == '1') {
@@ -79,6 +83,10 @@ void filtrar(GerenciadorFinanceiro g) {
 }
 
 void remover(GerenciadorFinanceiro g) {
+  if (g.movimentacoes.isEmpty) {
+    print('Nenhuma movimentação cadastrada.');
+    return;
+  }
   final id = int.tryParse((ler('Identificador a remover: ') ?? '').trim());
   if (id == null) {
     throw const FormatException('O identificador deve ser um número inteiro.');
