@@ -27,6 +27,19 @@ class GerenciadorFinanceiro {
     return t[0].toUpperCase() + t.substring(1).toLowerCase();
   }
 
+  /// Valida um texto obrigatório (não vazio) e devolve-o sem espaços nas pontas.
+  static String validarTexto(String? entrada, String campo) {
+    final texto = (entrada ?? '').trim();
+    if (texto.isEmpty) {
+      throw FormatException('$campo não pode ser vazia.');
+    }
+    return texto;
+  }
+
+  /// Categorias existentes, em ordem alfabética.
+  List<String> get categorias =>
+      (_movimentacoes.map((m) => m.categoria).toSet().toList()..sort());
+
   /// Converte texto em valor numérico, positivo e finito.
   static double validarValor(String? entrada) {
     final texto = (entrada ?? '').trim().replaceAll(',', '.');

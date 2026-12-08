@@ -4,9 +4,36 @@ import 'package:meu_gerenciador_financeiro/formatacao.dart';
 import 'package:meu_gerenciador_financeiro/gerenciador_financeiro.dart';
 import 'package:meu_gerenciador_financeiro/movimentacao.dart';
 
+/// Lançada quando a entrada padrão é encerrada (Ctrl+D).
+class EntradaEncerrada implements Exception {}
+
 String? ler(String mensagem) {
   stdout.write(mensagem);
   return stdin.readLineSync();
+}
+
+/// Pede um campo repetidamente até que [validar] aceite a entrada.
+T lerValidado<T>(String mensagem, T Function(String entrada) validar) {
+  while (true) {
+    final entrada = ler(mensagem);
+    if (entrada == null) throw EntradaEncerrada();
+    try {
+      return validar(entrada);
+    } on FormatException catch (e) {
+      print('Erro: ${e.message} Tente novamente.');
+    }
+  }
+}
+
+TipoMovimentacao validarTipo(String entrada) {
+  switch (entrada.trim()) {
+    case '1':
+      return TipoMovimentacao.receita;
+    case '2':
+      return TipoMovimentacao.despesa;
+    default:
+      throw const FormatException('Tipo inválido. Use 1 ou 2.');
+  }
 }
 
 void exibirMenu() {
@@ -34,18 +61,16 @@ void listar(List<Movimentacao> lista) {
 
 void cadastrar(GerenciadorFinanceiro g) {
   print('\nTipo: 1 - Receita | 2 - Despesa');
-  final opcaoTipo = (ler('Escolha: ') ?? '').trim();
-  final TipoMovimentacao tipo;
-  if (opcaoTipo == '1') {
-    tipo = TipoMovimentacao.receita;
-  } else if (opcaoTipo == '2') {
-    tipo = TipoMovimentacao.despesa;
-  } else {
-    throw const FormatException('Tipo inválido. Use 1 ou 2.');
-  }
-  final descricao = ler('Descrição: ') ?? '';
-  final valor = GerenciadorFinanceiro.validarValor(ler('Valor (R\$): '));
-  final categoria = ler('Categoria: ') ?? '';
+  final tipo = lerValidado('Escolha: ', validarTipo);
+  final descricao = lerValidado(
+    'Descrição: ',
+        (e) => GerenciadorFinanceiro.validarTexto(e, 'A descrição'),
+  );
+  final valor = lerValidado('Valor (R\$): ', GerenciadorFinanceiro.validarValor);
+  final categoria = lerValidado(
+    'Categoria: ',
+        (e) => GerenciadorFinanceiro.validarTexto(e, 'A categoria'),
+  );
   final mov = g.adicionar(
     descricao: descricao,
     valor: valor,
@@ -61,24 +86,25 @@ void filtrar(GerenciadorFinanceiro g) {
     return;
   }
   print('\nFiltrar por: 1 - Tipo | 2 - Categoria');
-  final opcao = (ler('Escolha: ') ?? '').trim();
+  final opcao = lerValidado('Escolha: ', (e) {
+    final o = e.trim();
+    if (o != '1' && o != '2') {
+      throw const FormatException('Opção de filtro inválida. Use 1 ou 2.');
+    }
+    return o;
+  });
+
   if (opcao == '1') {
-    final t = (ler('1 - Receita | 2 - Despesa: ') ?? '').trim();
-    if (t == '1') {
-      listar(g.filtrarPorTipo(TipoMovimentacao.receita));
-    } else if (t == '2') {
-      listar(g.filtrarPorTipo(TipoMovimentacao.despesa));
-    } else {
-      throw const FormatException('Tipo inválido. Use 1 ou 2.');
-    }
-  } else if (opcao == '2') {
-    final categoria = ler('Categoria: ') ?? '';
-    if (categoria.trim().isEmpty) {
-      throw const FormatException('A categoria não pode ser vazia.');
-    }
-    listar(g.filtrarPorCategoria(categoria));
+    print('1 - Receita | 2 - Despesa');
+    final tipo = lerValidado('Escolha: ', validarTipo);
+    listar(g.filtrarPorTipo(tipo));
   } else {
-    throw const FormatException('Opção de filtro inválida.');
+    print('Categorias existentes: ${g.categorias.join(', ')}');
+    final categoria = lerValidado(
+      'Categoria: ',
+          (e) => GerenciadorFinanceiro.validarTexto(e, 'A categoria'),
+    );
+    listar(g.filtrarPorCategoria(categoria));
   }
 }
 
@@ -87,10 +113,15 @@ void remover(GerenciadorFinanceiro g) {
     print('Nenhuma movimentação cadastrada.');
     return;
   }
-  final id = int.tryParse((ler('Identificador a remover: ') ?? '').trim());
-  if (id == null) {
-    throw const FormatException('O identificador deve ser um número inteiro.');
-  }
+  print('\nMovimentações cadastradas:');
+  listar(g.movimentacoes);
+  final id = lerValidado('Identificador a remover: ', (e) {
+    final n = int.tryParse(e.trim());
+    if (n == null) {
+      throw const FormatException('O identificador deve ser um número inteiro.');
+    }
+    return n;
+  });
   g.remover(id);
   print('Movimentação removida. Totais atualizados.');
 }
@@ -141,6 +172,8 @@ Future<void> main() async {
         default:
           print('Opção inválida. Escolha uma das opções do menu.');
       }
+    } on EntradaEncerrada {
+      executando = false;
     } on FormatException catch (e) {
       print('Erro: ${e.message}');
     } catch (e) {
