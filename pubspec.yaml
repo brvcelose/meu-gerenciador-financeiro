@@ -1,5 +1,5 @@
 name: meu_gerenciador_financeiro
-description: A sample command-line application.
+description: Gerenciador financeiro de terminal em Dart.
 version: 1.0.0
 # repository: https://github.com/my_org/my_repo
 
