@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:meu_gerenciador_financeiro/formatacao.dart';
@@ -9,7 +10,7 @@ class EntradaEncerrada implements Exception {}
 
 String? ler(String mensagem) {
   stdout.write(mensagem);
-  return stdin.readLineSync();
+  return stdin.readLineSync(encoding: utf8);
 }
 
 /// Pede um campo repetidamente até que [validar] aceite a entrada.
@@ -144,6 +145,7 @@ Future<void> mostrarResumo(GerenciadorFinanceiro g) async {
 }
 
 Future<void> main() async {
+  stdout.encoding = utf8;
   final gerenciador = GerenciadorFinanceiro();
 
   print('Meu Gerenciador Financeiro');
