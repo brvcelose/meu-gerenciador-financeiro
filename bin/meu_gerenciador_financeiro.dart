@@ -37,6 +37,22 @@ TipoMovimentacao validarTipo(String entrada) {
   }
 }
 
+Categoria validarCategoria(String entrada) {
+  final n = int.tryParse(entrada.trim());
+  if (n == null || n < 1 || n > Categoria.values.length) {
+    throw FormatException(
+        'Categoria inválida. Use um número de 1 a ${Categoria.values.length}.');
+  }
+  return Categoria.values[n - 1];
+}
+
+void exibirCategorias() {
+  print('Categorias:');
+  for (var i = 0; i < Categoria.values.length; i++) {
+    print('  ${i + 1} - ${Categoria.values[i].nome}');
+  }
+}
+
 void exibirMenu() {
   print('\n╔══════════════════════════════════╗');
   print('║  1 - Cadastrar movimentação      ║');
@@ -55,7 +71,7 @@ void listar(List<Movimentacao> lista) {
   }
   for (final m in lista) {
     final tipo = m.tipo == TipoMovimentacao.receita ? 'Receita' : 'Despesa';
-    print('[${m.id}] $tipo | ${m.descricao} | ${m.categoria} | '
+    print('[${m.id}] $tipo | ${m.descricao} | ${m.categoria.nome} | '
         '${formatarReais(m.valor)}');
   }
 }
@@ -68,10 +84,8 @@ void cadastrar(GerenciadorFinanceiro g) {
         (e) => GerenciadorFinanceiro.validarTexto(e, 'A descrição'),
   );
   final valor = lerValidado('Valor (R\$): ', GerenciadorFinanceiro.validarValor);
-  final categoria = lerValidado(
-    'Categoria: ',
-        (e) => GerenciadorFinanceiro.validarTexto(e, 'A categoria'),
-  );
+  exibirCategorias();
+  final categoria = lerValidado('Categoria: ', validarCategoria);
   final mov = g.adicionar(
     descricao: descricao,
     valor: valor,
@@ -100,11 +114,8 @@ void filtrar(GerenciadorFinanceiro g) {
     final tipo = lerValidado('Escolha: ', validarTipo);
     listar(g.filtrarPorTipo(tipo));
   } else {
-    print('Categorias existentes: ${g.categorias.join(', ')}');
-    final categoria = lerValidado(
-      'Categoria: ',
-          (e) => GerenciadorFinanceiro.validarTexto(e, 'A categoria'),
-    );
+    exibirCategorias();
+    final categoria = lerValidado('Categoria: ', validarCategoria);
     listar(g.filtrarPorCategoria(categoria));
   }
 }
@@ -139,7 +150,7 @@ Future<void> mostrarResumo(GerenciadorFinanceiro g) async {
     print('  (nenhuma despesa registrada)');
   } else {
     r.gastosPorCategoria.forEach((cat, total) {
-      print('  $cat: ${formatarReais(total)}');
+      print('  ${cat.nome}: ${formatarReais(total)}');
     });
   }
 }

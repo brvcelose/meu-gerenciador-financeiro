@@ -4,7 +4,7 @@ class ResumoFinanceiro {
   final double totalReceitas;
   final double totalDespesas;
   final double saldo;
-  final Map<String, double> gastosPorCategoria;
+  final Map<Categoria, double> gastosPorCategoria;
 
   ResumoFinanceiro({
     required this.totalReceitas,
@@ -20,13 +20,6 @@ class GerenciadorFinanceiro {
 
   List<Movimentacao> get movimentacoes => List.unmodifiable(_movimentacoes);
 
-  /// Normaliza a categoria: sem espaços nas pontas e com inicial maiúscula.
-  static String _normalizar(String texto) {
-    final t = texto.trim();
-    if (t.isEmpty) return t;
-    return t[0].toUpperCase() + t.substring(1).toLowerCase();
-  }
-
   /// Valida um texto obrigatório (não vazio) e devolve-o sem espaços nas pontas.
   static String validarTexto(String? entrada, String campo) {
     final texto = (entrada ?? '').trim();
@@ -35,10 +28,6 @@ class GerenciadorFinanceiro {
     }
     return texto;
   }
-
-  /// Categorias existentes, em ordem alfabética.
-  List<String> get categorias =>
-      (_movimentacoes.map((m) => m.categoria).toSet().toList()..sort());
 
   /// Converte texto em valor numérico, positivo e finito.
   static double validarValor(String? entrada) {
@@ -60,13 +49,10 @@ class GerenciadorFinanceiro {
     required String descricao,
     required double valor,
     required TipoMovimentacao tipo,
-    required String categoria,
+    required Categoria categoria,
   }) {
     if (descricao.trim().isEmpty) {
       throw const FormatException('A descrição não pode ser vazia.');
-    }
-    if (categoria.trim().isEmpty) {
-      throw const FormatException('A categoria não pode ser vazia.');
     }
     if (!valor.isFinite || valor <= 0) {
       throw const FormatException('O valor deve ser positivo e finito.');
@@ -76,7 +62,7 @@ class GerenciadorFinanceiro {
       descricao: descricao.trim(),
       valor: valor,
       tipo: tipo,
-      categoria: _normalizar(categoria),
+      categoria: categoria,
     );
     _movimentacoes.add(mov);
     return mov;
@@ -93,10 +79,8 @@ class GerenciadorFinanceiro {
   List<Movimentacao> filtrarPorTipo(TipoMovimentacao tipo) =>
       _movimentacoes.where((m) => m.tipo == tipo).toList();
 
-  List<Movimentacao> filtrarPorCategoria(String categoria) {
-    final alvo = _normalizar(categoria);
-    return _movimentacoes.where((m) => m.categoria == alvo).toList();
-  }
+  List<Movimentacao> filtrarPorCategoria(Categoria categoria) =>
+      _movimentacoes.where((m) => m.categoria == categoria).toList();
 
   double get totalReceitas => _movimentacoes
       .where((m) => m.tipo == TipoMovimentacao.receita)
@@ -108,12 +92,15 @@ class GerenciadorFinanceiro {
 
   double get saldo => totalReceitas - totalDespesas;
 
-  Map<String, double> get gastosPorCategoria {
-    final mapa = <String, double>{};
-    for (final m in _movimentacoes) {
-      if (m.tipo == TipoMovimentacao.despesa) {
-        mapa[m.categoria] = (mapa[m.categoria] ?? 0) + m.valor;
-      }
+  /// Despesas agrupadas por categoria, na ordem em que o enum define.
+  Map<Categoria, double> get gastosPorCategoria {
+    final mapa = <Categoria, double>{};
+    for (final categoria in Categoria.values) {
+      final total = _movimentacoes
+          .where((m) =>
+      m.tipo == TipoMovimentacao.despesa && m.categoria == categoria)
+          .fold(0.0, (soma, m) => soma + m.valor);
+      if (total > 0) mapa[categoria] = total;
     }
     return mapa;
   }

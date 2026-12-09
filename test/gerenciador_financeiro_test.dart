@@ -1,5 +1,5 @@
-import 'package:meu_gerenciador_financeiro/gerenciador_financeiro.dart';
 import 'package:meu_gerenciador_financeiro/formatacao.dart';
+import 'package:meu_gerenciador_financeiro/gerenciador_financeiro.dart';
 import 'package:meu_gerenciador_financeiro/movimentacao.dart';
 import 'package:test/test.dart';
 
@@ -12,17 +12,17 @@ void main() {
         descricao: 'Salário',
         valor: 1500,
         tipo: TipoMovimentacao.receita,
-        categoria: 'Trabalho');
+        categoria: Categoria.trabalho);
     g.adicionar(
         descricao: 'Mercado',
         valor: 200.5,
         tipo: TipoMovimentacao.despesa,
-        categoria: 'alimentação');
+        categoria: Categoria.alimentacao);
     g.adicionar(
         descricao: 'Restaurante',
         valor: 99.5,
         tipo: TipoMovimentacao.despesa,
-        categoria: 'Alimentação');
+        categoria: Categoria.alimentacao);
   });
 
   group('cadastro', () {
@@ -30,20 +30,23 @@ void main() {
       expect(g.movimentacoes.map((m) => m.id), [1, 2, 3]);
     });
 
-    test('rejeita descrição ou categoria vazias', () {
+    test('rejeita descrição vazia', () {
       expect(
               () => g.adicionar(
               descricao: '  ',
               valor: 10,
               tipo: TipoMovimentacao.despesa,
-              categoria: 'x'),
+              categoria: Categoria.outros),
           throwsFormatException);
+    });
+
+    test('rejeita valor inválido no cadastro', () {
       expect(
               () => g.adicionar(
               descricao: 'x',
-              valor: 10,
+              valor: double.infinity,
               tipo: TipoMovimentacao.despesa,
-              categoria: ''),
+              categoria: Categoria.outros),
           throwsFormatException);
     });
   });
@@ -70,10 +73,10 @@ void main() {
       expect(g.saldo, closeTo(1200, 0.001));
     });
 
-    test('agrupa despesas por categoria ignorando maiúsculas', () {
+    test('agrupa apenas despesas por categoria', () {
       final gastos = g.gastosPorCategoria;
-      expect(gastos.keys, ['Alimentação']);
-      expect(gastos['Alimentação'], closeTo(300, 0.001));
+      expect(gastos.keys, [Categoria.alimentacao]);
+      expect(gastos[Categoria.alimentacao], closeTo(300, 0.001));
     });
 
     test('saldo pode ser negativo', () {
@@ -81,7 +84,7 @@ void main() {
           descricao: 'Viagem',
           valor: 5000,
           tipo: TipoMovimentacao.despesa,
-          categoria: 'Lazer');
+          categoria: Categoria.lazer);
       expect(g.saldo, lessThan(0));
     });
 
@@ -97,13 +100,9 @@ void main() {
       expect(g.filtrarPorTipo(TipoMovimentacao.despesa).length, 2);
     });
 
-    test('por categoria ignora maiúsculas', () {
-      expect(g.filtrarPorCategoria('ALIMENTAÇÃO').length, 2);
-      expect(g.filtrarPorCategoria('inexistente'), isEmpty);
-    });
-
-    test('lista as categorias existentes', () {
-      expect(g.categorias, ['Alimentação', 'Trabalho']);
+    test('por categoria', () {
+      expect(g.filtrarPorCategoria(Categoria.alimentacao).length, 2);
+      expect(g.filtrarPorCategoria(Categoria.lazer), isEmpty);
     });
   });
 
